@@ -8,8 +8,18 @@
     "packages/*"
   ],
   "scripts": {
+    "dev": "vite --config examples/reference/vite.config.js",
+    "build": "vite build --config examples/reference/vite.config.js && node examples/reference/build.mjs",
     "check": "npm run check --workspaces --if-present",
-    "test": "npm run test --workspaces --if-present"
+    "test": "node --test 'tests/*.test.mjs' && npm run test --workspaces --if-present",
+    "test:reference": "node --test tests/live-reference.mjs",
+    "test:preview": "node tests/run-preview-contract.mjs"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.10",
+    "vite": "7.3.6",
+    "vue": "3.5.45",
+    "vue-router": "4.6.4"
   },
   "engines": {
     "node": ">=22"

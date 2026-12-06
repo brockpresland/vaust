@@ -4,6 +4,25 @@ This file records durable product and architecture decisions. Add a dated entry 
 
 ## Current Decisions
 
+### 2026-12-06: Phase 2 reference delivery
+
+- Status: experimental
+- The reference uses Vue Router and a Vite-built client bundle shared by both delivery modes.
+- WordPress PHP owns the theme response and embeds the normalized route before Vue mounts. A single Node process owns the headless response and reads the equivalent route from WordPress.
+- The theme uses native PHP for the `legacy` page. The headless runtime redirects that path and query to the configured WordPress fallback origin.
+- Headless preview sessions live in the reference server's memory. The server exchanges each handoff with WordPress and checks its WordPress grant on every preview read.
+
+### 2026-12-06: Version 0 preview access and content provider
+
+- Status: accepted
+- WordPress REST is the default provider for published content. Theme PHP can call the same WordPress-backed preview resolver directly. Headless uses a dedicated Vaust REST endpoint for preview reads. Both return the same normalized preview result.
+- A reviewer must have a signed-in WordPress account with `edit_post` permission on the parent post. WordPress checks the initiating session and current permission on every preview read. Accountless review is deferred beyond Version 0.
+- Theme previews use the current WordPress session. Headless previews exchange a single-use, opaque code for a preview session through the configured headless server. Bind the handoff to the browser that initiated it and to one configured HTTPS callback. The browser receives an opaque, host-only, Secure, HttpOnly session cookie. WordPress credentials and preview grants stay on the server after exchange.
+- The headless handoff code expires in 60 seconds and the preview session expires 15 minutes after creation. These are initial Version 0 defaults. Scope each grant to the site, initiating session, user, parent post, and requested draft or autosave. Expiration, logout, or permission removal requires a fresh authorized launch from the editor.
+- Resolve autosaves for the initiating user and parent post. Use the stored draft when WordPress saves the editor's autosave directly into that draft. When a specific autosave was requested and is unavailable, return an unavailable preview rather than silently showing another version.
+- Protect session creation with the WordPress session and a request nonce. Reject callback mismatches, replayed codes, and cross-origin browser requests to private preview endpoints. Preview responses and redirects use `Cache-Control: private, no-store` and `Referrer-Policy: no-referrer`. Redirect to a clean URL after exchange, redact credentials from logs, and keep unpublished content out of public routes and caches.
+- Primary references: [WordPress REST authentication](https://developer.wordpress.org/rest-api/using-the-rest-api/authentication/), [WordPress autosave behavior](https://developer.wordpress.org/reference/functions/wp_autosave/), and [per-user autosave lookup](https://developer.wordpress.org/reference/functions/wp_get_post_autosave/).
+
 ### 2026-11-10: Plugin-only repository
 
 - Status: accepted
@@ -69,10 +88,8 @@ This file records durable product and architecture decisions. Add a dated entry 
 
 ## Open Decisions
 
-- Default data provider: REST, WPGraphQL, or hybrid.
 - Reference Vue runtime and server-rendering strategy.
 - Theme-mode rendering strategy on PHP-only hosting.
-- Shareable preview policy for reviewers without WordPress accounts.
 - Minimum supported WordPress, PHP, Node.js, and browser versions.
 - Monorepo structure and public package names.
 - License, governance, contribution model, and release cadence.

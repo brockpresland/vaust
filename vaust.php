@@ -28,6 +28,7 @@ if (is_readable($vaustAutoloader)) {
     require $vaustAutoloader;
 } else {
     require VAUST_PLUGIN_DIR . 'src/Plugin.php';
+    require VAUST_PLUGIN_DIR . 'src/Preview.php';
 }
 
 Vaust\Plugin::boot();
